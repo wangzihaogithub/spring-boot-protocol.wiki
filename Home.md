@@ -230,8 +230,19 @@ github地址 : https://github.com/wangzihaogithub
         
         }
         
-##### 示例2. 纯java版,不引入springboot, 使用HTTP或websocket模块
+##### 示例2. 纯java版,不引入springboot, 使用HTTP模块
 
+        1. 引入http依赖
+        
+        <!-- https://mvnrepository.com/artifact/com.github.wangzihaogithub/spring-boot-protocol -->
+        <dependency>
+          <groupId>com.github.wangzihaogithub</groupId>
+          <artifactId>spring-boot-protocol</artifactId>
+          <version>2.2.6</version>
+        </dependency>
+
+        2.编写代码
+        
         public class HttpBootstrap {
             public static void main(String[] args) {
                 StartupServer server = new StartupServer(8080);
@@ -253,6 +264,17 @@ github地址 : https://github.com/wangzihaogithub
 
 ##### 示例2. 纯java版,不引入springboot, 使用nprc(rpc-message)模块
 
+        1. 引入http依赖(需要大于2.2.6版本)
+        
+        <!-- https://mvnrepository.com/artifact/com.github.wangzihaogithub/spring-boot-protocol -->
+        <dependency>
+          <groupId>com.github.wangzihaogithub</groupId>
+          <artifactId>spring-boot-protocol</artifactId>
+          <version>2.2.6</version>
+        </dependency>
+
+        2.编写代码
+        
         package com.github.netty.javanrpc.server;
     
          // rpc server demo
@@ -290,15 +312,34 @@ github地址 : https://github.com/wangzihaogithub
         
             public static void main(String[] args){
                 RpcClient rpcClient = new RpcClient("localhost", 80);
+                
                 DemoClient demoClient = rpcClient.newInstance(DemoClient.class);
+                DemoMessageClient demoMessageClient = rpcClient.newInstance(DemoMessageClient.class);
+                DemoAsyncClient demoAsyncClient = rpcClient.newInstance(DemoAsyncClient.class);
+                
                 Map result = demoClient.hello("wang");
-        
                 System.out.println("result = " + result);
+                demoAsyncClient.hello("wang").whenComplete((data, exception) -> {
+                    System.out.println("data = " + data);
+                    System.out.println("exception = " + exception);
+                });
+                // ...
             }
         
             @NRpcService(value = "/demo", version = "1.0.0", timeout = 2000)
             public interface DemoClient {
                 Map hello(@NRpcParam("name") String name);
+            }
+            
+            @NRpcService(value = "/demo", version = "1.0.0", timeout = 2000)
+            public interface DemoAsyncClient {
+                CompletableFuture<Map> hello(@NRpcParam("name") String name);
+            }
+         
+            @NRpcService(value = "/demo", version = "1.0.0", timeout = 2000)
+            public interface DemoMessageClient {
+                // void is only send a message. not need to wait peer server for a reply
+                void hello(@NRpcParam("name") String name);
             }
         }
             
@@ -313,6 +354,12 @@ github地址 : https://github.com/wangzihaogithub
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
             <version>${spring-boot.version}</version>
+        </dependency>
+        
+         <dependency>
+              <groupId>com.github.wangzihaogithub</groupId>
+              <artifactId>spring-boot-protocol</artifactId>
+              <version>2.2.6</version>
         </dependency>
         
         2.编写启动类
