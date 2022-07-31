@@ -10,20 +10,26 @@
     
     2.支持http请求聚合, 然后用 select * from id in (httpRequestList). 示例：com.github.netty.http.example.HttpGroupByApiController.java
     
-    3.支持异步零拷贝。sendFile, mmap. 示例：com.github.netty.http.example.HttpZeroCopyController.java
+    3.支持h2c (注: 不建议用h2,h2c当rpc, 原因在文档最底部有说明)
     
-    4.HttpServlet性能比tomcat的NIO2高出 25%/TPS。
+    4.支持异步零拷贝。sendFile, mmap. 
+        示例：com.github.netty.http.example.HttpZeroCopyController.java
+        ((NettyOutputStream)servletResponse.getOutputStream()).write(new File("c://123.txt"));
+        ((NettyOutputStream)servletResponse.getOutputStream()).write(MappedByteBuffer);
+        com.github.netty.protocol.servlet.DefaultServlet#sendFile
+        
+    6.HttpServlet性能比tomcat的NIO2高出 25%/TPS。
         1. Netty的池化内存,减少了GC对CPU的消耗 
         2. Tomcat的NIO2, 注册OP_WRITE后,tomcat会阻塞用户线程等待, 并没有释放线程. 
         3. 与tomcat不同,支持两种IO模型,可供用户选择
     
-    5.RPC性能略胜阿里巴巴的Dubbo(因为IO模型设计与dubbo不同，减少了线程切换), 使用习惯保持与springcloud相同
+    7.RPC性能略胜阿里巴巴的Dubbo(因为IO模型设计与dubbo不同，减少了线程切换), 使用习惯保持与springcloud相同
     
-    6.Mysql,MQTT等协议可以在不依赖协议网关, 单机单端口同时支持N种协议 (例: HTTP,MQTT,Mysql,Websocket.)
+    8.Mysql,MQTT等协议可以在不依赖协议网关, 单机单端口同时支持N种协议 (例: HTTP,HTTP2,MQTT,Mysql,Websocket.)
     
-    7.可以添加自定义传输协议. (例: 定长传输, 分隔符传输)
+    9.可以添加自定义传输协议. (例: 定长传输, 分隔符传输)
 
-    8.开启Mysql协议,代理处理客户端与服务端的数据包, 记录mysql日志.
+    10.开启Mysql协议,代理处理客户端与服务端的数据包, 记录mysql日志.
     /spring-boot-protocol/netty-mysql/zihaoapi.cn_3306-127.0.0.1_57998-packet.log
     
     {
@@ -97,7 +103,7 @@ github地址 : https://github.com/wangzihaogithub
 <dependency>
   <groupId>com.github.wangzihaogithub</groupId>
   <artifactId>spring-boot-protocol</artifactId>
-  <version>2.2.8</version>
+  <version>2.3.3</version>
 </dependency>
 ```
 	
@@ -228,6 +234,23 @@ github地址 : https://github.com/wangzihaogithub
         
         }
         
+        6. springboot使用https或http2
+        
+            server:
+              port: 443
+              http2:
+                enabled: true
+              ssl:
+                key-store: 'classpath:mydomain.com.jks'
+                key-store-password: 'classpath:jks-password.txt'
+                key-store-type: 'JKS'
+                
+        或
+        
+            httpServletProtocol.setSslFileJks(jksFile, password)
+            httpServletProtocol.setSslFileCrtPem(crtFile, pemFile);
+
+        
 ##### 示例2. 纯java版,不引入springboot, 使用HTTP模块
 
         1. 引入依赖
@@ -236,7 +259,7 @@ github地址 : https://github.com/wangzihaogithub
         <dependency>
           <groupId>com.github.wangzihaogithub</groupId>
           <artifactId>spring-boot-protocol</artifactId>
-          <version>2.2.8</version>
+          <version>2.3.3</version>
         </dependency>
 
         2.编写代码
@@ -260,6 +283,52 @@ github地址 : https://github.com/wangzihaogithub
         10:10:26.026 [NettyX-Server-Boss-NIO-1-1] INFO com.github.netty.StartupServer - StartupServer@1 start (version = 2.2.3, port = 8080, pid = 6972, protocol = [http], os = windows 10) ...
 
 
+##### 示例2. 纯java版,不引入springboot, 使用HTTP2 模块 
+
+        开启h2c
+            server:
+              netty:
+                enable-h2c: true
+        
+        或 HttpServletProtocol#setEnableH2c(true)
+        
+        开启h2
+          server:
+            port: 443
+            http2:
+              enabled: true
+            ssl:
+              key-store: 'classpath:mydomain.com.jks'
+              key-store-password: 'classpath:jks-password.txt'
+              key-store-type: 'JKS'      
+              
+        1. 说明:  http2分为两个协议 http2加密(h2), http2明文(h2c)
+        
+        h2版本的协议是建立在TLS层之上的HTTP/2协议，这个标志被用在TLS应用层协议协商（TLS-ALPN）域和任何其它的TLS之上的HTTP/2协议。
+        
+        h2c版本是建立在明文的TCP之上的HTTP/2协议，这个标志被用在HTTP/1.1的升级协议头域和其它任何直接在TCP层之上的HTTP/2协议。
+
+        想快速测试h2c可以用com.github.netty.protocol.servlet.http2.NettyHttp2Client 调用 http://localhost
+        
+        如果想带https, 需要开启SSL, HttpServletProtocol#setSslContext
+         
+        public static void main(String[] args) throws Exception {
+            // h2c 调用测试
+            NettyHttp2Client http2Client = new NettyHttp2Client("http://localhost")
+                    .logger(LogLevel.INFO).awaitConnect();
+            for (int i = 0; i < 1; i++) {
+                DefaultFullHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET,
+                        "/test", Unpooled.EMPTY_BUFFER);
+                http2Client.writeAndFlush(request).onSuccess(e -> {
+                    System.out.println(e);
+                });
+            }
+    
+            List<NettyHttp2Client.H2Response> httpPromises = http2Client.flush().get();
+            httpPromises.forEach(NettyHttp2Client.H2Response::close);
+            Long closeTime = http2Client.close(true).get();
+        }
+        
 ##### 示例2. 纯java版,不引入springboot, 使用nprc(rpc-message)模块
 
         1. 引入依赖(需要大于2.2.7版本)
@@ -268,7 +337,7 @@ github地址 : https://github.com/wangzihaogithub
         <dependency>
           <groupId>com.github.wangzihaogithub</groupId>
           <artifactId>spring-boot-protocol</artifactId>
-          <version>2.2.8</version>
+          <version>2.3.3</version>
         </dependency>
 
         2.编写代码
@@ -357,7 +426,7 @@ github地址 : https://github.com/wangzihaogithub
          <dependency>
               <groupId>com.github.wangzihaogithub</groupId>
               <artifactId>spring-boot-protocol</artifactId>
-              <version>2.2.8</version>
+              <version>2.3.3</version>
         </dependency>
         
         2.编写启动类
@@ -451,7 +520,7 @@ github地址 : https://github.com/wangzihaogithub
             }
     
             @Override
-            public void addPipeline(Channel channel) throws Exception {
+            public void addPipeline(Channel channel, ByteBuf clientFirstMsg) throws Exception {
                 channel.pipeline().addLast(new AbstractChannelHandler<ByteBuf, ByteBuf>() {
                     private boolean connection;
                     @Override
@@ -515,7 +584,7 @@ github地址 : https://github.com/wangzihaogithub
             }
     
             @Override
-            public void addPipeline(Channel channel) throws Exception {
+            public void addPipeline(Channel channel, ByteBuf clientFirstMsg) throws Exception {
                 channel.pipeline().addLast(new AbstractChannelHandler<ByteBuf, ByteBuf>() {
                     private boolean connection;
                     @Override
@@ -583,7 +652,7 @@ github地址 : https://github.com/wangzihaogithub
                     }
         
                     @Override
-                    public void addPipeline(Channel channel) throws Exception {
+                    public void addPipeline(Channel channel, ByteBuf clientFirstMsg) throws Exception {
                         channel.pipeline().addLast(new AbstractChannelHandler<ByteBuf, ByteBuf>() {
                             @Override
                             protected void onMessageReceived(ChannelHandlerContext ctx, ByteBuf msg) throws Exception {
@@ -643,3 +712,32 @@ http://liteos.com
 http://rt-thread.org
 
 
+#### 作者题外建议
+
+不建议使用HTTP2去实现rpc调用
+        
+        1. 因为http2使用的是一个tcp连接,
+         而tcp协议是有序串行返回数据的. 会卡住后面的数据, 所以h2出了个功能就是响应包优先级.
+         http3使用UDP解决这个问题.
+        
+        2. 目前h2c的客户端握手过程, 不同客户端的实现都不同, 还没有形成规范, 兼容性不好, 有的客户端就会卡住.
+        
+        3. 目前netty的h2是不支持sendFile操作 (因为h2要求了分包流控, 用sendFile实现起来比较复杂, 改动的api比较多).
+
+如果非要使用http协议的话, 建议使用http1.1, 因为在rpc环境下, 又不会像浏览器一样限制6个连接数.
+
+    1. 优势是, 你可以开多个http-client(keeplive模式),  
+       多个tcp连接的并发能力一定是比1个h2-tcp连接的并发能力要好N倍的.
+
+为什么大家认为h2比h1好?
+
+        因为在web浏览器场景下, 同域名下最多6个http连接, 
+        会导致在客户端的请求队列里会堆积了过多请求没发到后端.
+        
+        而h2一个连接就可以让请求都同时发到后端.
+        注: 这当然是有代价的. 就是后端只能在一个有序串行的h2-tcp连接里返回全部请求的数据.  http3会解决这个服务端的问题.
+
+
+总结就是:
+
+        h2解决了是客户端请求阻塞,  h3解决了服务端响应阻塞.
