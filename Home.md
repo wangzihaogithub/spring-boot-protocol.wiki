@@ -119,19 +119,32 @@
 
 github地址 : https://github.com/wangzihaogithub/spring-boot-protocol
 
-### 使用方法
+### 使用方法 - 添加依赖
 
-#### 1.添加依赖, 在pom.xml中加入 [![Maven Central](https://maven-badges.herokuapp.com/maven-central/com.github.wangzihaogithub/spring-boot-protocol/badge.svg)](https://search.maven.org/search?q=g:com.github.wangzihaogithub%20AND%20a:spring-boot-protocol)
+#### 如果需要集成spring就用这个 [![Maven Central](https://maven-badges.herokuapp.com/maven-central/com.github.wangzihaogithub/spring-boot-protocol/badge.svg)](https://search.maven.org/search?q=g:com.github.wangzihaogithub%20AND%20a:spring-boot-protocol)
 
 ```xml
+<!-- https://github.com/wangzihaogithub/spring-boot-protocol -->
 <!-- https://mvnrepository.com/artifact/com.github.wangzihaogithub/spring-boot-protocol -->
 <dependency>
   <groupId>com.github.wangzihaogithub</groupId>
   <artifactId>spring-boot-protocol</artifactId>
-  <version>2.3.5</version>
+  <version>2.3.11</version>
 </dependency>
 ```
-	
+
+#### 如果不需要集成spring就用这个 [![Maven Central](https://maven-badges.herokuapp.com/maven-central/com.github.wangzihaogithub/netty-servlet/badge.svg)](https://search.maven.org/search?q=g:com.github.wangzihaogithub%20AND%20a:netty-servlet)
+
+```xml
+<!-- https://github.com/wangzihaogithub/netty-servlet -->
+<!-- https://mvnrepository.com/artifact/com.github.wangzihaogithub/netty-servlet -->
+<dependency>
+  <groupId>com.github.wangzihaogithub</groupId>
+  <artifactId>netty-servlet</artifactId>
+  <version>2.3.11</version>
+</dependency>
+```
+
 #### 2.开启netty容器
 
     @EnableNettyEmbedded//切换容器的注解
@@ -284,7 +297,7 @@ github地址 : https://github.com/wangzihaogithub/spring-boot-protocol
         <dependency>
           <groupId>com.github.wangzihaogithub</groupId>
           <artifactId>spring-boot-protocol</artifactId>
-          <version>2.3.5</version>
+          <version>2.3.11</version>
         </dependency>
 
         2.编写代码
@@ -362,7 +375,7 @@ github地址 : https://github.com/wangzihaogithub/spring-boot-protocol
         <dependency>
           <groupId>com.github.wangzihaogithub</groupId>
           <artifactId>spring-boot-protocol</artifactId>
-          <version>2.3.5</version>
+          <version>2.3.11</version>
         </dependency>
 
         2.编写代码
@@ -451,7 +464,7 @@ github地址 : https://github.com/wangzihaogithub/spring-boot-protocol
          <dependency>
               <groupId>com.github.wangzihaogithub</groupId>
               <artifactId>spring-boot-protocol</artifactId>
-              <version>2.3.5</version>
+              <version>2.3.11</version>
         </dependency>
         
         2.编写启动类
